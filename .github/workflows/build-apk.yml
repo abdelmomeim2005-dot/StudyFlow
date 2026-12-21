@@ -7,6 +7,9 @@ on:
       - 'StudyFlowAndroid-project.zip'
       - '.github/workflows/build-apk.yml'
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -63,3 +66,16 @@ jobs:
           name: StudyFlow-debug-apk
           path: extracted/**/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+
+      - name: Publish APK as release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK="$(find extracted -type f -path '*/build/outputs/apk/debug/*.apk' | head -1)"
+          if [ -z "$APK" ]; then
+            echo "APK not found for release upload."
+            exit 1
+          fi
+          gh release create "apk-${GITHUB_RUN_NUMBER}" "$APK" \
+            --title "StudyFlow debug APK (run ${GITHUB_RUN_NUMBER})" \
+            --notes "Debug APK built from commit ${GITHUB_SHA} by GitHub Actions."
