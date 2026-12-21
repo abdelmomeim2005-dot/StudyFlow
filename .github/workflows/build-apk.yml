@@ -1,0 +1,53 @@
+name: Build StudyFlow APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'StudyFlowAndroid-project.zip'
+      - '.github/workflows/build-apk.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Extract Android project
+        run: |
+          mkdir -p extracted
+          unzip -q StudyFlowAndroid-project.zip -d extracted
+          echo "Extracted project files:"
+          find extracted -maxdepth 4 -type f | head -200
+
+      - name: Build debug APK
+        run: |
+          PROJECT_DIR="$(find extracted -type f \( -name gradlew -o -name settings.gradle -o -name settings.gradle.kts \) -printf '%h\n' | head -1)"
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "Could not find a Gradle Android project in the ZIP."
+            exit 1
+          fi
+          cd "$PROJECT_DIR"
+          if [ -f ./gradlew ]; then
+            chmod +x ./gradlew
+            ./gradlew assembleDebug
+          else
+            gradle assembleDebug
+          fi
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: StudyFlow-debug-apk
+          path: extracted/**/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
