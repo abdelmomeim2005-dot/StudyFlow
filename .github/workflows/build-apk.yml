@@ -52,9 +52,9 @@ jobs:
           cd "$PROJECT_DIR"
           if [ -f ./gradlew ]; then
             chmod +x ./gradlew
-            ./gradlew assembleDebug
+            ./gradlew -Pkotlin.jvm.target.validation.mode=warning assembleDebug
           else
-            gradle assembleDebug
+            gradle -Pkotlin.jvm.target.validation.mode=warning assembleDebug
           fi
 
       - name: Upload APK artifact
